@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSCR Pricing Stack Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: navy masthead, inputs in a left rail, the price stack as the centrepiece on the right, rate ladder full width below. */
+:root{
+  --bg:#F2F4F8; --surface:#FFFFFF; --ink:#0E1F38; --muted:#5A6A82; --line:#D6DDE8;
+  --navy:#0E1F38; --gold:#C8A24A; --gold-ink:#8A6714; --soft:#E9EDF4;
+  --good:#1B7A4E; --bad:#B3372F; --good-bg:#E3F3EA; --bad-bg:#FBE9E7;
+  --display:'Fraunces',Georgia,'Times New Roman',serif;
+  --body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0A1628; --surface:#12233E; --ink:#E8EDF5; --muted:#9BABC3; --line:#263B5C;
+    --gold-ink:#D9B766; --soft:#1A2F50;
+    --good:#5CC592; --bad:#F08A80; --good-bg:#143A2C; --bad-bg:#44201F;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0A1628; --surface:#12233E; --ink:#E8EDF5; --muted:#9BABC3; --line:#263B5C;
+  --gold-ink:#D9B766; --soft:#1A2F50;
+  --good:#5CC592; --bad:#F08A80; --good-bg:#143A2C; --bad-bg:#44201F;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header{background:var(--navy);color:#F4F6FA;border-bottom:3px solid var(--gold)}
+.head{max-width:1240px;margin:0 auto;padding:22px 20px 18px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+h1{font-family:var(--display);font-weight:600;font-size:28px;line-height:1.15;margin:0;text-wrap:balance}
+.head p{margin:6px 0 0;color:#B9C5D8;max-width:62ch;font-size:14px}
+.badge{font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold);border-radius:3px;padding:5px 9px;white-space:nowrap}
+main{max-width:1240px;margin:0 auto;padding:20px;display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+.wide{grid-column:1/-1}
+h2{font-family:var(--display);font-weight:600;font-size:18px;margin:0 0 12px;text-wrap:balance}
+h3{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+h3:first-of-type{margin-top:0}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields .full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:500}
+input[type=number],select{width:100%;font:500 14px var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:7px 8px;min-width:0}
+select{font-family:var(--body)}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:13.5px}
+.check input{width:16px;height:16px;accent-color:var(--gold)}
+.derived{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font:500 12.5px var(--mono);background:var(--soft);border-radius:3px;padding:4px 8px;white-space:nowrap}
+.right{display:flex;flex-direction:column;gap:20px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:6px;padding:12px 14px;min-width:0}
+.tile .k{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tile .v{font:600 23px var(--mono);margin-top:4px;overflow-wrap:anywhere}
+.tile .s{font-size:12.5px;color:var(--muted);margin-top:2px}
+.tile.good{border-top-color:var(--good)} .tile.good .v{color:var(--good)}
+.tile.bad{border-top-color:var(--bad)} .tile.bad .v{color:var(--bad)}
+.msg{border-left:4px solid var(--bad);background:var(--bad-bg);padding:10px 12px;border-radius:4px;font-size:14px}
+.msg.note{border-left-color:var(--gold);background:var(--soft)}
+.stack{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(60px,1fr) 78px 92px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.row .lbl{min-width:0}
+.row .lbl b{font-weight:500}
+.row .lbl span{display:block;font-size:12.5px;color:var(--muted)}
+.row .pts,.row .usd{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:14px}
+.row .usd{color:var(--muted);font-size:13px}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.bar{height:10px;background:var(--soft);border-radius:2px;position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;display:block}
+.bar i.n{right:50%;background:var(--bad)} .bar i.p{left:50%;background:var(--good)}
+.bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--muted);opacity:.5}
+.row.total{border-bottom:none;border-top:2px solid var(--ink);margin-top:2px}
+.row.total .lbl b,.row.sub .lbl b{font-weight:600}
+.row.total .pts{font-weight:600;font-size:16px}
+.row.sub{background:var(--soft);padding-left:8px;padding-right:8px;border-radius:3px;border-bottom:none;margin:4px -8px}
+@media (max-width:560px){.row{grid-template-columns:minmax(0,1fr) 74px 84px}.row .bar{display:none}}
+.btn{font:600 13px var(--body);color:var(--navy);background:var(--gold);border:none;border-radius:4px;padding:8px 12px;cursor:pointer}
+.btn:hover{filter:brightness(1.07)}
+.panelhead{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.panelhead h2{margin:0}
+.moves{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.moves li{display:grid;grid-template-columns:minmax(0,1fr) 78px 92px;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.moves li:last-child{border-bottom:none}
+.moves b{font-weight:500}
+.moves span.d{display:block;font-size:12.5px;color:var(--muted)}
+.moves .pts,.moves .usd{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:14px}
+.empty{color:var(--muted);font-size:14px;margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+tr.sel td{background:var(--soft);font-weight:600}
+tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+.ratebtn{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:3px;padding:1px 6px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:3px}
+.ratebtn:hover{border-color:var(--gold)}
+.tag{font:600 10.5px var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--navy);background:var(--gold);border-radius:2px;padding:2px 5px;margin-left:6px}
+td.on{background:var(--gold);color:var(--navy);font-weight:600}
+td.na{color:var(--muted)}
+details{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+summary{cursor:pointer;font-weight:600;font-size:14px}
+.sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px 22px;margin-top:14px}
+.sheet h4{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+.sheet ul{list-style:none;margin:0;padding:0;font-size:13px}
+.sheet li{display:flex;justify-content:space-between;gap:10px;padding:3px 6px;border-radius:2px}
+.sheet li.on{background:var(--gold);color:var(--navy);font-weight:600}
+.sheet li span:last-child{font-family:var(--mono)}
+footer{max-width:1240px;margin:0 auto;padding:0 20px 28px;color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="head">
+    <div>
+      <h1>DSCR Pricing Stack Simulator</h1>
+      <p>Change the loan and watch the price build: base price at the note rate, each loan-level adjustment, the cap, and compensation, down to the points or credit the borrower sees.</p>
+    </div>
+    <div class="badge">Sample rate sheet</div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" aria-label="Loan scenario">
+    <h2>Scenario</h2>
+    <h3>Loan</h3>
+    <div class="fields">
+      <label>Property value<input type="number" id="value" min="50000" step="5000" value="650000"></label>
+      <label>Loan amount<input type="number" id="loan" min="50000" step="5000" value="487500"></label>
+      <label>FICO<input type="number" id="fico" min="500" max="850" step="1" value="712"></label>
+      <label>Note rate<select id="rate"></select></label>
+      <label class="full">Purpose<select id="purpose"><option value="P">Purchase</option><option value="RT">Rate/term refinance</option><option value="CO" selected>Cash-out refinance</option></select></label>
+      <label class="full">Property type<select id="prop"><option value="sfr">SFR / PUD</option><option value="condo">Condo, warrantable</option><option value="nwc">Condo, non-warrantable</option><option value="multi">2 to 4 units</option></select></label>
+    </div>
+    <h3>Cash flow</h3>
+    <div class="fields">
+      <label>Monthly rent<input type="number" id="rent" min="0" step="50" value="4600"></label>
+      <label>Taxes, ins., HOA / mo<input type="number" id="tia" min="0" step="25" value="825"></label>
+    </div>
+    <h3>Structure</h3>
+    <div class="fields">
+      <label>Prepayment penalty<select id="ppp"><option value="5">5 years</option><option value="4">4 years</option><option value="3" selected>3 years</option><option value="2">2 years</option><option value="1">1 year</option><option value="0">None</option></select></label>
+      <label>Lock period<select id="lock"><option value="30" selected>30 days</option><option value="45">45 days</option><option value="60">60 days</option></select></label>
+      <label class="check full"><input type="checkbox" id="io">Interest-only payment</label>
+      <label class="check full"><input type="checkbox" id="str">Short-term rental income</label>
+      <label class="check full"><input type="checkbox" id="waive">Escrows waived</label>
+    </div>
+    <h3>Compensation and market</h3>
+    <div class="fields">
+      <label>Broker comp<select id="comptype"><option value="LPC" selected>Lender paid</option><option value="BPC">Borrower paid</option></select></label>
+      <label>Comp %<input type="number" id="comp" min="0" max="2.75" step="0.125" value="1.5"></label>
+      <label class="full">Market move, in price bps (+ is better)<input type="number" id="shift" min="-200" max="200" step="12.5" value="0"></label>
+    </div>
+    <div class="derived" id="derived"></div>
+  </section>
+
+  <div class="right">
+    <div class="tiles" id="tiles"></div>
+
+    <section class="panel" aria-label="Price stack">
+      <div class="panelhead">
+        <h2 id="stack-title">Price stack</h2>
+        <button type="button" class="btn" id="copy">Copy pricing summary</button>
+      </div>
+      <div id="stack" class="stack"></div>
+    </section>
+
+    <section class="panel" aria-label="What moves this price">
+      <h2>What moves this price</h2>
+      <ul class="moves" id="moves"></ul>
+    </section>
+  </div>
+
+  <section class="panel wide" aria-label="Rate ladder">
+    <h2>Rate ladder for this loan</h2>
+    <div class="scroll"><table id="ladder"></table></div>
+    <details>
+      <summary>Sample rate sheet behind the numbers</summary>
+      <div class="scroll" style="margin-top:12px"><table id="grid"></table></div>
+      <div class="sheet" id="sheet"></div>
+    </details>
+  </section>
+</main>
+<footer>Every price and adjuster on this page is an illustrative sample built for training. It is not any lender's rate sheet and not a quote. Payment is principal and interest on a 30-year term, or interest only when selected; DSCR is rent divided by that payment plus taxes, insurance and HOA.</footer>
+
+<script>
+/* ---------- sample rate sheet ---------- */
+const LADDER = [[6.5,97.25],[6.625,97.75],[6.75,98.25],[6.875,98.75],[7,99.25],[7.125,99.75],[7.25,100.125],[7.375,100.5],[7.5,100.875],[7.625,101.25],[7.75,101.625],[7.875,102],[8,102.375],[8.125,102.75],[8.25,103],[8.375,103.25],[8.5,103.5],[8.625,103.75],[8.75,104],[8.875,104.125],[9,104.25]];
+const LTV_MAX = [55,60,65,70,75,80];
+const FICO_MIN = [780,760,740,720,700,680,660,640];
+const GRID = [
+  [ .5,   .375, .25,  .125, -.125, -.5  ],
+  [ .375, .25,  .125, 0,    -.25,  -.625],
+  [ .25,  .125, 0,    -.125,-.375, -.875],
+  [ .125, 0,    -.125,-.375,-.625, -1.25],
+  [ 0,    -.125,-.375,-.625,-1,    -1.75],
+  [-.25,  -.375,-.625,-1,   -1.5,  -2.5 ],
+  [-.625, -.875,-1.25,-1.75,-2.5,  null ],
+  [-1.125,-1.5, -2,   -2.75,null,  null ]
+];
+const DSCR_ADJ = [[1.25,'1.25 and up',.25],[1.15,'1.15 to 1.249',0],[1,'1.00 to 1.149',-.25],[.75,'0.75 to 0.999',-1.25],[-Infinity,'Under 0.75',-2.5]];
+const SIZE_ADJ = [[150000,'Under $150,000',-1],[250000,'$150,000 to $249,999',-.5],[1500001,'$250,000 to $1,500,000',0],[2000001,'$1,500,001 to $2,000,000',-.25],[Infinity,'$2,000,001 to $3,000,000',-.5]];
+const PROP_ADJ = {sfr:['SFR / PUD',0],condo:['Condo, warrantable',-.25],nwc:['Condo, non-warrantable',-.75],multi:['2 to 4 units',-.375]};
+const PPP_ADJ = {5:['5 years',.75],4:['4 years',.5],3:['3 years',.25],2:['2 years',-.25],1:['1 year',-.75],0:['None',-1.5]};
+const LOCK_ADJ = {30:['30 days',0],45:['45 days',-.125],60:['60 days',-.25]};
+const PURPOSE = {P:'Purchase',RT:'Rate/term refinance',CO:'Cash-out refinance'};
+const CAP_LONG = 103.5, CAP_SHORT = 101.5, LOAN_MIN = 100000, LOAN_MAX = 3000000;
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const usd = n => (n < 0 ? '-' : '') + '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
+const p3 = n => n.toFixed(3);
+const sg = n => (n > 0 ? '+' : n < 0 ? '-' : '') + Math.abs(n).toFixed(3);
+const rt = r => r.toFixed(3) + '%';
+const cls = n => n > 0 ? 'pos' : n < 0 ? 'neg' : '';
+const ltvIdx = ltv => LTV_MAX.findIndex(m => ltv <= m + 1e-9);
+const ficoIdx = f => FICO_MIN.findIndex(m => f >= m);
+const purposeAdj = (pu, ltv) => pu === 'P' ? 0 : pu === 'RT' ? -.125 : (ltv <= 65 ? -.5 : -.875);
+
+/* ---------- pricing engine ---------- */
+function price(s, rate){
+  const ltv = s.loan / s.value * 100, r = rate / 1200;
+  const pi = s.io ? s.loan * r : s.loan * r / (1 - Math.pow(1 + r, -360));
+  const pitia = pi + s.tia, dscr = pitia > 0 ? s.rent / pitia : 0;
+  const out = { rate, ltv, pi, pitia, dscr, loan: s.loan, ok: true, why: '' };
+  const li = ltvIdx(ltv), fi = ficoIdx(s.fico);
+  if (!(s.value > 0) || !(s.loan > 0)) { out.ok = false; out.why = 'Enter a property value and loan amount.'; return out; }
+  if (s.loan < LOAN_MIN || s.loan > LOAN_MAX) { out.ok = false; out.why = `Loan amount must be ${usd(LOAN_MIN)} to ${usd(LOAN_MAX)} on this sample sheet.`; return out; }
+  if (li < 0) { out.ok = false; out.why = `LTV ${ltv.toFixed(2)}% is over the 80% maximum on this sample sheet.`; return out; }
+  if (fi < 0) { out.ok = false; out.why = `FICO ${s.fico} is under the 640 minimum on this sample sheet.`; return out; }
+  if (GRID[fi][li] == null) { out.ok = false; out.why = `FICO ${s.fico} is not offered at ${ltv.toFixed(2)}% LTV. Lower the LTV to ${LTV_MAX[GRID[fi].lastIndexOf(null) === -1 ? li : GRID[fi].indexOf(null) - 1]}% or raise the score.`; return out; }
+  const d = DSCR_ADJ.find(x => dscr >= x[0]), z = SIZE_ADJ.find(x => s.loan < x[0]);
+  const lines = [
+    ['FICO and LTV', `${FICO_MIN[fi]}${fi === 0 ? '+' : ' to ' + (FICO_MIN[fi - 1] - 1)} at ${li === 0 ? 'up to 55' : (LTV_MAX[li - 1] + .01) + ' to ' + LTV_MAX[li]}% LTV`, GRID[fi][li]],
+    ['DSCR', `${dscr.toFixed(3)} falls in ${d[1]}`, d[2]],
+    ['Purpose', PURPOSE[s.purpose] + (s.purpose === 'CO' ? (ltv <= 65 ? ', LTV 65% or less' : ', LTV over 65%') : ''), purposeAdj(s.purpose, ltv)],
+    ['Property type', PROP_ADJ[s.prop][0], PROP_ADJ[s.prop][1]],
+    ['Loan amount', z[1], z[2]],
+    ['Prepayment penalty', PPP_ADJ[s.ppp][0], PPP_ADJ[s.ppp][1]],
+    ['Lock period', LOCK_ADJ[s.lock][0], LOCK_ADJ[s.lock][1]]
+  ];
+  if (s.io) lines.push(['Interest only', 'Interest-only payment', -.375]);
+  if (s.str) lines.push(['Short-term rental', 'Qualifying on short-term rental income', -.5]);
+  if (s.waive) lines.push(['Escrow waiver', 'Taxes and insurance not escrowed', -.25]);
+  out.lines = lines;
+  out.base = LADDER.find(x => x[0] === rate)[1] + s.shift / 100;
+  out.llpa = lines.reduce((a, x) => a + x[2], 0);
+  out.net = out.base + out.llpa;
+  out.cap = s.ppp >= 3 ? CAP_LONG : CAP_SHORT;
+  out.capped = Math.min(out.net, out.cap);
+  out.lost = out.net - out.capped;
+  out.comp = s.comptype === 'LPC' ? s.comp : 0;
+  out.final = out.capped - out.comp;
+  out.cash = (out.final - 100) / 100 * s.loan;          // + credit to borrower, - points paid
+  out.brokerFee = s.comptype === 'BPC' ? s.comp / 100 * s.loan : 0;
+  return out;
+}
+const parRate = s => { for (const [r] of LADDER){ const e = price(s, r); if (e.ok && e.final >= 100 - 1e-9) return e; } return null; };
+
+/* ---------- what moves the price ---------- */
+function moves(s, cur){
+  const alts = [];
+  const fi = ficoIdx(s.fico), li = ltvIdx(cur.ltv);
+  if (fi > 0) alts.push([`FICO ${FICO_MIN[fi - 1]} or higher`, `Up from ${s.fico}`, { ...s, fico: FICO_MIN[fi - 1] }]);
+  if (li > 0){ const loan2 = Math.floor(s.value * LTV_MAX[li - 1] / 100); if (loan2 >= LOAN_MIN) alts.push([`Lower the loan to ${LTV_MAX[li - 1]}% LTV`, `${usd(s.loan - loan2)} smaller loan`, { ...s, loan: loan2 }]); }
+  const next = [.75, 1, 1.15, 1.25].find(t => cur.dscr < t);
+  if (next){ const rent2 = Math.ceil(next * cur.pitia); alts.push([`DSCR ${next.toFixed(2)}`, `Needs ${usd(rent2 - s.rent)} more monthly rent, or lower taxes and insurance`, { ...s, rent: rent2 }]); }
+  if (s.ppp !== 5) alts.push(['5-year prepayment penalty', `Up from ${PPP_ADJ[s.ppp][0].toLowerCase()}`, { ...s, ppp: 5 }]);
+  if (s.io) alts.push(['Fully amortizing payment', 'Removes the interest-only adjuster; payment and DSCR change', { ...s, io: false }]);
+  if (s.lock !== 30) alts.push(['30-day lock', `Down from ${s.lock} days`, { ...s, lock: 30 }]);
+  if (s.waive) alts.push(['Escrow taxes and insurance', 'Removes the escrow waiver adjuster', { ...s, waive: false }]);
+  if (s.comptype === 'LPC' && s.comp > 0) alts.push(['Borrower-paid compensation', `Price improves, borrower pays the ${s.comp.toFixed(3)}% fee directly`, { ...s, comptype: 'BPC' }]);
+  return alts.map(([t, d, s2]) => { const e = price(s2, cur.rate); return e.ok ? { t, d, delta: e.final - cur.final, usd: e.cash - cur.cash, capped: e.lost > 0 } : null; })
+             .filter(Boolean).sort((a, b) => b.delta - a.delta);
+}
+
+/* ---------- read form ---------- */
+function read(){
+  const n = id => parseFloat($(id).value) || 0;
+  return { value: n('value'), loan: n('loan'), fico: Math.round(n('fico')), rent: n('rent'), tia: n('tia'),
+    purpose: $('purpose').value, prop: $('prop').value, ppp: +$('ppp').value, lock: +$('lock').value,
+    io: $('io').checked, str: $('str').checked, waive: $('waive').checked,
+    comptype: $('comptype').value, comp: Math.min(2.75, Math.max(0, n('comp'))), shift: n('shift'), rate: +$('rate').value };
+}
+
+/* ---------- render ---------- */
+let lastSummary = '';
+function tile(k, v, sub, state){ return `<div class="tile ${state || ''}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub || ''}</div></div>`; }
+function bar(v){ const w = Math.min(50, Math.abs(v) / 2.75 * 50); return `<div class="bar" aria-hidden="true"><i class="${v < 0 ? 'n' : 'p'}" style="width:${w}%"></i></div>`; }
+function row(label, detail, pts, dollars, kind, showBar){
+  return `<div class="row ${kind || ''}"><div class="lbl"><b>${label}</b>${detail ? `<span>${detail}</span>` : ''}</div>${showBar ? bar(showBar.v) : '<div class="bar" style="visibility:hidden"></div>'}<div class="pts ${showBar ? cls(showBar.v) : ''}">${pts}</div><div class="usd">${dollars}</div></div>`;
+}
+
+function render(){
+  const s = read(), e = price(s, s.rate), par = parRate(s);
+  $('derived').innerHTML = `<span class="chip">LTV ${e.ltv.toFixed(2)}%</span><span class="chip">${s.io ? 'IO' : 'P&amp;I'} ${usd(e.pi)}</span><span class="chip">PITIA ${usd(e.pitia)}</span><span class="chip">DSCR ${e.dscr.toFixed(3)}</span>`;
+  $('stack-title').textContent = `Price stack at ${rt(s.rate)}`;
+
+  if (!e.ok){
+    $('tiles').innerHTML = tile('Final price', '—', 'Not priced', 'bad') + tile('Borrower sees', '—') + tile('Par rate', '—') + tile('Payment', usd(e.pitia), `DSCR ${e.dscr.toFixed(3)}`);
+    $('stack').innerHTML = `<div class="msg"><b>Not eligible to price.</b> ${e.why}</div>`;
+    $('moves').innerHTML = '<li><p class="empty">Fix eligibility first, then the pricing levers appear here.</p></li>';
+    lastSummary = `DSCR pricing (sample rate sheet): not eligible. ${e.why}`;
+  } else {
+    const credit = e.cash >= 0;
+    $('tiles').innerHTML =
+      tile('Final price', p3(e.final), e.final >= 100 ? `${p3(e.final - 100)} above par` : `${p3(100 - e.final)} below par`, credit ? 'good' : 'bad') +
+      tile(credit ? 'Lender credit' : 'Discount points', usd(Math.abs(e.cash)), credit ? 'toward closing costs' : `${p3(100 - e.final)} points charged`, credit ? 'good' : 'bad') +
+      tile('Par rate', par ? rt(par.rate) : 'None', par ? `prices at ${p3(par.final)}` : 'no rate on the sheet reaches par') +
+      tile('Payment (PITIA)', usd(e.pitia), `DSCR ${e.dscr.toFixed(3)}`);
+
+    let h = row(`Base price at ${rt(s.rate)}`, s.shift ? `Ladder price with a ${sg(s.shift / 100)} market move` : 'From the rate ladder', p3(e.base), '', 'sub');
+    e.lines.forEach(([l, d, v]) => { h += row(l, d, sg(v), v ? usd(v / 100 * s.loan) : '$0', '', { v }); });
+    h += row('Total adjustments', `${e.lines.filter(x => x[2] < 0).length} cost, ${e.lines.filter(x => x[2] > 0).length} help`, sg(e.llpa), usd(e.llpa / 100 * s.loan), 'sub', { v: e.llpa });
+    h += row('Price after adjustments', '', p3(e.net), '');
+    if (e.lost > 0) h += row('Maximum price cap', `Capped at ${p3(e.cap)} with ${s.ppp >= 3 ? 'a 3-year or longer' : 'a short or no'} prepayment penalty`, sg(-e.lost), usd(-e.lost / 100 * s.loan), '', { v: -e.lost });
+    h += s.comptype === 'LPC'
+      ? row('Lender-paid compensation', `${s.comp.toFixed(3)}% to the broker, taken out of price`, sg(-e.comp), usd(-e.comp / 100 * s.loan), '', { v: -e.comp })
+      : row('Borrower-paid compensation', `${s.comp.toFixed(3)}% fee of ${usd(e.brokerFee)} paid at closing, not taken out of price`, sg(0), '$0', '', { v: 0 });
+    h += row('Final price to borrower', credit ? 'Above par: lender credit' : 'Below par: discount points', p3(e.final), usd(e.cash), 'total');
+    if (e.lost > 0) h += `<div class="msg note" style="margin-top:10px">${p3(e.lost)} of price is above the cap and is lost at this rate. A lower rate keeps the same credit with a smaller payment.</div>`;
+    $('stack').innerHTML = h;
+
+    const mv = moves(s, e).filter(m => Math.abs(m.delta) > 1e-9);
+    $('moves').innerHTML = mv.length ? mv.map(m => `<li><div><b>${m.t}</b><span class="d">${m.d}${m.capped ? '. Part of the gain is lost to the price cap' : ''}</span></div><div class="pts ${cls(m.delta)}">${sg(m.delta)}</div><div class="usd ${cls(m.usd)}">${m.usd >= 0 ? '+' : ''}${usd(m.usd)}</div></li>`).join('') : '<li><p class="empty">No single change improves this price. Every lever is already at its best bucket or the price is at the cap.</p></li>';
+
+    lastSummary = [
+      'DSCR pricing summary (sample rate sheet, illustrative only)',
+      `${PURPOSE[s.purpose]}, ${PROP_ADJ[s.prop][0]}, FICO ${s.fico}, value ${usd(s.value)}, loan ${usd(s.loan)}, LTV ${e.ltv.toFixed(2)}%`,
+      `Rate ${rt(s.rate)}, ${s.io ? 'interest only' : '30-year amortizing'}, PITIA ${usd(e.pitia)}, DSCR ${e.dscr.toFixed(3)}`,
+      `Base price ${p3(e.base)}`,
+      ...e.lines.map(([l, d, v]) => `  ${sg(v)}  ${l}: ${d}`),
+      `Price after adjustments ${p3(e.net)}` + (e.lost > 0 ? `, capped at ${p3(e.cap)}` : ''),
+      s.comptype === 'LPC' ? `Lender-paid comp ${s.comp.toFixed(3)}%` : `Borrower-paid comp ${s.comp.toFixed(3)}% (${usd(e.brokerFee)})`,
+      `Final price ${p3(e.final)}: ${credit ? 'lender credit ' + usd(e.cash) : 'discount points ' + usd(-e.cash)}`,
+      par ? `Par rate ${rt(par.rate)}` : 'No par rate on the sheet'
+    ].join('\n');
+  }
+
+  /* ladder */
+  let t = '<thead><tr><th>Rate</th><th>Base</th><th>Adjustments</th><th>Final price</th><th>Points or credit</th><th>PITIA</th><th>DSCR</th></tr></thead><tbody>';
+  LADDER.forEach(([r]) => {
+    const x = price(s, r), sel = r === s.rate, isPar = par && par.rate === r;
+    t += `<tr class="${sel ? 'sel' : ''}"><td><button type="button" class="ratebtn" data-r="${r}" aria-label="Price at ${rt(r)}">${rt(r)}</button>${isPar ? '<span class="tag">Par</span>' : ''}</td>` +
+      (x.ok ? `<td>${p3(x.base)}</td><td class="${cls(x.llpa)}">${sg(x.llpa)}</td><td>${p3(x.final)}</td><td class="${cls(x.cash)}">${x.cash >= 0 ? 'credit ' : 'cost '}${usd(Math.abs(x.cash))}</td>` : '<td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td>') +
+      `<td>${usd(x.pitia)}</td><td>${x.dscr.toFixed(3)}</td></tr>`;
+  });
+  $('ladder').innerHTML = t + '</tbody>';
+
+  /* rate sheet */
+  const fi = ficoIdx(s.fico), li = ltvIdx(e.ltv);
+  let g = '<thead><tr><th>FICO \\ LTV</th>' + LTV_MAX.map((m, i) => `<th>${i ? (LTV_MAX[i - 1] + .01) + '–' + m : '≤ ' + m}%</th>`).join('') + '</tr></thead><tbody>';
+  GRID.forEach((rw, i) => { g += `<tr><td>${FICO_MIN[i]}${i ? '–' + (FICO_MIN[i - 1] - 1) : '+'}</td>` + rw.map((v, j) => `<td class="${v == null ? 'na' : ''} ${i === fi && j === li ? 'on' : ''}">${v == null ? 'n/a' : sg(v)}</td>`).join('') + '</tr>'; });
+  $('grid').innerHTML = g + '</tbody>';
+  const d = e.ok ? DSCR_ADJ.find(x => e.dscr >= x[0]) : null, z = SIZE_ADJ.find(x => s.loan < x[0]);
+  const list = (title, items) => `<div><h4>${title}</h4><ul>${items.map(([l, v, on]) => `<li class="${on ? 'on' : ''}"><span>${l}</span><span>${sg(v)}</span></li>`).join('')}</ul></div>`;
+  $('sheet').innerHTML =
+    list('DSCR', DSCR_ADJ.map(x => [x[1], x[2], x === d])) +
+    list('Purpose', [['Purchase', 0, s.purpose === 'P'], ['Rate/term', -.125, s.purpose === 'RT'], ['Cash-out, LTV ≤ 65%', -.5, s.purpose === 'CO' && e.ltv <= 65], ['Cash-out, LTV > 65%', -.875, s.purpose === 'CO' && e.ltv > 65]]) +
+    list('Property type', Object.entries(PROP_ADJ).map(([k, v]) => [v[0], v[1], k === s.prop])) +
+    list('Loan amount', SIZE_ADJ.map(x => [x[1], x[2], x === z])) +
+    list('Prepayment penalty', [5, 4, 3, 2, 1, 0].map(k => [PPP_ADJ[k][0], PPP_ADJ[k][1], k === s.ppp])) +
+    list('Lock period', [30, 45, 60].map(k => [LOCK_ADJ[k][0], LOCK_ADJ[k][1], k === s.lock])) +
+    list('Other', [['Interest only', -.375, s.io], ['Short-term rental', -.5, s.str], ['Escrow waiver', -.25, s.waive]]) +
+    list('Maximum price', [['PPP 3 years or longer', CAP_LONG - 100, s.ppp >= 3], ['PPP under 3 years or none', CAP_SHORT - 100, s.ppp < 3]]);
+}
+
+/* ---------- wire up ---------- */
+$('rate').innerHTML = LADDER.map(([r]) => `<option value="${r}"${r === 7.875 ? ' selected' : ''}>${rt(r)}</option>`).join('');
+document.querySelectorAll('input,select').forEach(el => { el.addEventListener('input', render); el.addEventListener('change', render); });
+$('ladder').addEventListener('click', ev => { const b = ev.target.closest('.ratebtn'); if (b){ $('rate').value = b.dataset.r; render(); } });
+$('copy').addEventListener('click', async () => {
+  const b = $('copy');
+  try { await navigator.clipboard.writeText(lastSummary); b.textContent = 'Copied'; }
+  catch (err) { b.textContent = 'Copy blocked by browser'; }
+  setTimeout(() => { b.textContent = 'Copy pricing summary'; }, 1600);
+});
+render();
+</script>
+</body>
+</html>
